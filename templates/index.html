@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyMate · AI Study Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="glow glow-one"></div><div class="glow glow-two"></div>
+
+<main class="shell">
+    <nav class="topbar">
+        <a class="brand" href="/">
+            <span class="mark">S</span>
+            <span>Study<span>Mate</span></span>
+        </a>
+        <div class="top-right">
+            {% if document_name %}
+            <span class="file-pill"><i></i>{{ document_name }}</span>
+            {% endif %}
+            <span class="local">Ollama · Local</span>
+        </div>
+    </nav>
+
+    {% if not document_name %}
+    <section class="hero">
+        <div class="copy">
+            <div class="eyebrow">AI STUDY ASSISTANT</div>
+            <h1>Study smarter.<br><span>Not harder.</span></h1>
+            <p>Upload your study material and use local AI to ask questions, get explanations, create summaries, and practice with quizzes.</p>
+            <div class="tools"><span>Ask</span><span>Explain</span><span>Summarize</span><span>Quiz</span></div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <div><div class="eyebrow">START STUDYING</div><h2>Upload your material</h2></div>
+                <div class="icon">✦</div>
+            </div>
+
+            {% if error %}
+            <div class="error"><b>!</b><span>{{ error }}</span></div>
+            {% endif %}
+
+            <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
+                <label class="dropzone" for="document">
+                    <input id="document" name="document" type="file" accept=".pdf,application/pdf" required>
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+                    </div>
+                    <strong id="fileName">Drop your PDF here</strong>
+                    <span id="fileHint">or click to browse</span>
+                    <small>PDF files only</small>
+                </label>
+                <button class="primary" type="submit" id="uploadBtn"><span id="uploadText">Start Studying</span><span>→</span></button>
+            </form>
+            <div class="note">⌁ Your study material stays on your machine.</div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div><span>01</span><h3>Ask questions</h3><p>Get answers based on your material.</p></div>
+        <div><span>02</span><h3>Understand topics</h3><p>Ask the tutor to explain difficult concepts.</p></div>
+        <div><span>03</span><h3>Practice</h3><p>Create summaries and practice quizzes.</p></div>
+    </section>
+    {% else %}
+    <section class="study-header">
+        <div>
+            <div class="eyebrow">STUDY SESSION</div>
+            <h1>Your personal study desk.</h1>
+            <p>{{ document_name }}</p>
+        </div>
+        <form action="{{ url_for('clear') }}" method="POST"><button class="secondary">New material</button></form>
+    </section>
+
+    {% if error %}
+    <div class="error"><b>!</b><span>{{ error }}</span></div>
+    {% endif %}
+
+    <section class="workspace">
+        <aside class="side-card">
+            <div class="side-title"><span>TOOLS</span><b>AI Study Tools</b></div>
+            <form action="{{ url_for('action') }}" method="POST">
+                <input type="hidden" name="mode" value="summary">
+                <button class="tool-button" type="submit"><strong>◈</strong><span><b>Summarize</b><small>Key points from the material</small></span></button>
+            </form>
+            <form action="{{ url_for('action') }}" method="POST">
+                <input type="hidden" name="mode" value="quiz">
+                <button class="tool-button" type="submit"><strong>?</strong><span><b>Practice Quiz</b><small>5 questions to test yourself</small></span></button>
+            </form>
+            <div class="tip"><b>Tip</b><p>Ask specific questions for better answers, such as “Explain the difference between X and Y.”</p></div>
+        </aside>
+
+        <section class="chat-card">
+            {% if messages %}
+                {% for message in messages %}
+                <article class="message user">
+                    <div class="avatar user-avatar">You</div>
+                    <div class="bubble"><label>{{ message.mode|upper }}</label><p>{{ message.question }}</p></div>
+                </article>
+                <article class="message ai">
+                    <div class="avatar ai-avatar">AI</div>
+                    <div class="bubble"><label>STUDYMATE</label><p>{{ message.answer }}</p></div>
+                </article>
+                {% endfor %}
+            {% else %}
+                <div class="empty">
+                    <div class="empty-icon">✦</div>
+                    <h2>What are you studying?</h2>
+                    <p>Ask a question, request an explanation, or use one of the study tools.</p>
+                </div>
+            {% endif %}
+
+            <form action="{{ url_for('action') }}" method="POST" class="ask-form">
+                <input type="hidden" name="mode" value="ask">
+                <input name="text" type="text" placeholder="Ask a question about your material..." autocomplete="off" required>
+                <button type="submit">→</button>
+            </form>
+        </section>
+    </section>
+
+    <div class="status"><i></i> Local AI · {{ model }}</div>
+    {% endif %}
+
+    <footer><span>StudyMate · Simple AI Study Assistant</span><span>Flask · CrewAI · LangChain · Pinecone · Sentence Transformers · Ollama</span></footer>
+</main>
+
+<script>
+const input = document.getElementById("document");
+if (input) {
+    input.addEventListener("change", () => {
+        const f = input.files[0];
+        if (f) {
+            document.getElementById("fileName").textContent = f.name;
+            document.getElementById("fileHint").textContent = `${(f.size/1024/1024).toFixed(2)} MB · Ready`;
+        }
+    });
+    document.getElementById("uploadForm").addEventListener("submit", () => {
+        document.getElementById("uploadBtn").disabled = true;
+        document.getElementById("uploadText").textContent = "Processing...";
+    });
+}
+</script>
+</body>
+</html>
