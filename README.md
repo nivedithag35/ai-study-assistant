@@ -35,5 +35,3 @@ http://127.0.0.1:5000
 ```powershell
 pytest
 ```
-
-This is a simple learning project.
